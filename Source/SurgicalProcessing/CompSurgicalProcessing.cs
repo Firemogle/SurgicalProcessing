@@ -36,7 +36,6 @@ namespace Firemogle.SurgicalProcessing
             {
                 defaultLabel = "Surgical Processing",
                 defaultDesc = "Configure an ordered sequence of medical operations for this biosculpter.",
-                icon = TexCommand.Bioregeneration,
                 action = () => Find.WindowStack.Add(new Dialog_SurgicalRecipe(this))
             };
         }
