@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- The comp is attached through a narrowly scoped patch so the core assembly
+       remains independent of BioDeathrest. Confirmed against the 1.7 target def
+       during the first in-game validation pass. -->
+  <Operation Class="PatchOperationAdd">
+    <xpath>/Defs/ThingDef[defName="BiosculpterPod"]/comps</xpath>
+    <value>
+      <li Class="Firemogle.SurgicalProcessing.CompProperties_SurgicalProcessing" />
+    </value>
+  </Operation>
+</Patch>
