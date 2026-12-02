@@ -6,7 +6,8 @@ Target: RimWorld 1.7
 
 - A biosculpter component stores an ordered list of surgery RecipeDef names.
 - Entries are pawn-independent. No Pawn or BodyPartRecord references are serialized.
-- The editor permits repeated recipes, reordering, removal, and a generic left/right side intent.
+- The editor permits repeated recipes, reordering, removal, recipe-declared fixed body-part targets, and generic left/right side intent.
+- The editor uses RimWorld's standard CopyPasteUI controls with a session clipboard for transfer between biosculpters.
 - The editor is configuration only. It does not start surgery or consume ingredients.
 
 ## Execution model
