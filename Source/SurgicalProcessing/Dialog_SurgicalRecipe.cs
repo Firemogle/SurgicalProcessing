@@ -100,8 +100,16 @@ namespace Firemogle.SurgicalProcessing
                     MoveOperation(i, i - 1);
                 if (Widgets.ButtonText(new Rect(row.x + 8f + buttonWidth, buttonY, buttonWidth, 27f), "Down"))
                     MoveOperation(i, i + 1);
-                if (Widgets.ButtonText(new Rect(row.x + 14f + buttonWidth * 2f, buttonY, buttonWidth, 27f), "Target"))
-                    ChooseSide(i);
+                Rect targetButton = new Rect(row.x + 14f + buttonWidth * 2f, buttonY, buttonWidth, 27f);
+                if (recipe != null && recipe.targetsBodyPart)
+                {
+                    if (Widgets.ButtonText(targetButton, "Target"))
+                        ChooseSide(i);
+                }
+                else
+                {
+                    Widgets.Label(targetButton, "No target");
+                }
                 if (Widgets.ButtonText(new Rect(row.x + 20f + buttonWidth * 3f, buttonY, buttonWidth, 27f), "Remove"))
                     RemoveOperation(i);
             }
@@ -116,6 +124,8 @@ namespace Firemogle.SurgicalProcessing
         private void ChooseSide(int index)
         {
             if (index < 0 || index >= comp.Operations.Count) return;
+            RecipeDef selectedRecipe = DefDatabase<RecipeDef>.GetNamedSilentFail(comp.Operations[index].recipeDefName);
+            if (selectedRecipe == null || !selectedRecipe.targetsBodyPart) return;
             List<FloatMenuOption> options = new List<FloatMenuOption>();
             options.Add(new FloatMenuOption("Any target", () => SetTarget(index, null, null)));
             options.Add(new FloatMenuOption("Left side (resolve at loading)", () => SetTarget(index, null, "Left")));
