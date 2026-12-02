@@ -45,7 +45,8 @@ namespace Firemogle.SurgicalProcessing
             operations = entries?.Select(entry => new OperationRecipeEntry
             {
                 recipeDefName = entry.recipeDefName,
-                bodyPartDefName = entry.bodyPartDefName
+                bodyPartDefName = entry.bodyPartDefName,
+                bodyPartSide = entry.bodyPartSide
             }).ToList() ?? new List<OperationRecipeEntry>();
         }
     }
