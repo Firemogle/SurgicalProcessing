@@ -80,16 +80,19 @@ namespace Firemogle.SurgicalProcessing
                 RecipeDef recipe = DefDatabase<RecipeDef>.GetNamedSilentFail(entry.recipeDefName);
                 string label = recipe == null ? "Missing recipe: " + entry.recipeDefName : recipe.LabelCap;
                 Rect row = new Rect(0f, i * sequenceRowHeight, sequenceView.width, sequenceRowHeight);
+                string target = entry.bodyPartSide.NullOrEmpty() ? "Any side" : entry.bodyPartSide;
                 Widgets.Label(new Rect(row.x + 4f, row.y + 2f, row.width - 8f, 24f),
-                    (i + 1) + ". " + label);
+                    (i + 1) + ". " + label + " — " + target);
 
                 float buttonY = row.y + 29f;
-                float buttonWidth = (row.width - 18f) / 3f;
+                float buttonWidth = (row.width - 24f) / 4f;
                 if (Widgets.ButtonText(new Rect(row.x + 2f, buttonY, buttonWidth, 27f), "Up"))
                     MoveOperation(i, i - 1);
                 if (Widgets.ButtonText(new Rect(row.x + 8f + buttonWidth, buttonY, buttonWidth, 27f), "Down"))
                     MoveOperation(i, i + 1);
-                if (Widgets.ButtonText(new Rect(row.x + 14f + buttonWidth * 2f, buttonY, buttonWidth, 27f), "Remove"))
+                if (Widgets.ButtonText(new Rect(row.x + 14f + buttonWidth * 2f, buttonY, buttonWidth, 27f), "Target"))
+                    ChooseSide(i);
+                if (Widgets.ButtonText(new Rect(row.x + 20f + buttonWidth * 3f, buttonY, buttonWidth, 27f), "Remove"))
                     RemoveOperation(i);
             }
             Widgets.EndScrollView();
@@ -98,6 +101,24 @@ namespace Firemogle.SurgicalProcessing
             Widgets.Label(footer,
                 "Each entry runs in order. Total planned duration: " +
                 (comp.Operations.Count) + " in-game hour(s).");
+        }
+
+        private void ChooseSide(int index)
+        {
+            if (index < 0 || index >= comp.Operations.Count) return;
+            List<FloatMenuOption> options = new List<FloatMenuOption>();
+            options.Add(new FloatMenuOption("Any side", () => SetSide(index, null)));
+            options.Add(new FloatMenuOption("Left side", () => SetSide(index, "Left")));
+            options.Add(new FloatMenuOption("Right side", () => SetSide(index, "Right")));
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        private void SetSide(int index, string side)
+        {
+            List<OperationRecipeEntry> updated = CloneOperations();
+            if (index < 0 || index >= updated.Count) return;
+            updated[index].bodyPartSide = side;
+            comp.SetOperations(updated);
         }
 
         private void AddOperation(RecipeDef recipe)
@@ -130,7 +151,8 @@ namespace Firemogle.SurgicalProcessing
             return comp.Operations.Select(entry => new OperationRecipeEntry
             {
                 recipeDefName = entry.recipeDefName,
-                bodyPartDefName = entry.bodyPartDefName
+                bodyPartDefName = entry.bodyPartDefName,
+                bodyPartSide = entry.bodyPartSide
             }).ToList();
         }
     }
