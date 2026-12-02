@@ -7,15 +7,15 @@ using Verse;
 namespace Firemogle.SurgicalProcessing
 {
     /// <summary>
-    /// First-pass recipe editor. The operation catalogue is sourced from
-    /// RecipeDef.IsSurgery so modded medical recipes can appear automatically.
-    /// Target-specific selection and vanilla-style copy/paste are subsequent
-    /// implementation steps once the 1.7 surgery target API is verified.
+    /// Ordered, pawn-independent operation sequence editor.
+    /// Entries are intentionally allowed to repeat: two operations using the
+    /// same RecipeDef can be required at different points in a treatment plan.
     /// </summary>
     public class Dialog_SurgicalRecipe : Window
     {
         private readonly CompSurgicalProcessing comp;
-        private Vector2 scrollPosition;
+        private Vector2 availableScroll;
+        private Vector2 sequenceScroll;
 
         public Dialog_SurgicalRecipe(CompSurgicalProcessing comp)
         {
@@ -26,53 +26,112 @@ namespace Firemogle.SurgicalProcessing
             closeOnClickedOutside = true;
         }
 
-        public override Vector2 InitialSize => new Vector2(620f, 700f);
+        public override Vector2 InitialSize => new Vector2(760f, 720f);
 
         public override void DoWindowContents(Rect inRect)
         {
-            Rect header = new Rect(inRect.x, inRect.y, inRect.width, 36f);
-            Widgets.Label(header, "Surgical Processing — Recipe Configuration");
-            Rect listRect = new Rect(inRect.x, inRect.y + 42f, inRect.width, inRect.height - 92f);
+            Widgets.Label(new Rect(inRect.x, inRect.y, inRect.width, 34f),
+                "Surgical Processing — Recipe Configuration");
+
+            float columnGap = 12f;
+            float columnWidth = (inRect.width - columnGap) / 2f;
+            Rect availableRect = new Rect(inRect.x, inRect.y + 42f, columnWidth, inRect.height - 100f);
+            Rect sequenceRect = new Rect(availableRect.xMax + columnGap, availableRect.y,
+                columnWidth, availableRect.height);
+
+            Widgets.Label(new Rect(availableRect.x, availableRect.y, availableRect.width, 28f),
+                "Available operations");
+            Rect availableList = new Rect(availableRect.x, availableRect.y + 30f,
+                availableRect.width, availableRect.height - 30f);
+
             List<RecipeDef> surgeries = DefDatabase<RecipeDef>.AllDefs
                 .Where(recipe => recipe.IsSurgery)
                 .OrderBy(recipe => recipe.label)
                 .ToList();
 
-            float rowHeight = 30f;
-            Rect viewRect = new Rect(0f, 0f, listRect.width - 16f, surgeries.Count * rowHeight);
-            Widgets.BeginScrollView(listRect, ref scrollPosition, viewRect);
+            float rowHeight = 32f;
+            Rect availableView = new Rect(0f, 0f, availableList.width - 16f,
+                surgeries.Count * rowHeight);
+            Widgets.BeginScrollView(availableList, ref availableScroll, availableView);
             float y = 0f;
             foreach (RecipeDef recipe in surgeries)
             {
-                Rect row = new Rect(0f, y, viewRect.width, rowHeight);
-                bool selected = comp.Operations.Any(entry => entry.recipeDefName == recipe.defName);
-                if (Widgets.ButtonText(new Rect(row.x, row.y, row.width, row.height),
-                    (selected ? "✓  " : "+  ") + recipe.LabelCap))
-                {
-                    List<OperationRecipeEntry> updated = comp.Operations
-                        .Select(entry => new OperationRecipeEntry
-                        {
-                            recipeDefName = entry.recipeDefName,
-                            bodyPartDefName = entry.bodyPartDefName
-                        }).ToList();
-
-                    if (selected)
-                        updated.RemoveAll(entry => entry.recipeDefName == recipe.defName);
-                    else
-                        updated.Add(new OperationRecipeEntry
-                        {
-                            recipeDefName = recipe.defName,
-                            bodyPartDefName = null
-                        });
-
-                    comp.SetOperations(updated);
-                }
+                Rect row = new Rect(0f, y, availableView.width, rowHeight);
+                Widgets.Label(new Rect(row.x + 4f, row.y, row.width - 78f, row.height),
+                    recipe.LabelCap);
+                if (Widgets.ButtonText(new Rect(row.xMax - 70f, row.y + 2f, 66f, 28f), "Add"))
+                    AddOperation(recipe);
                 y += rowHeight;
             }
             Widgets.EndScrollView();
 
-            Rect footer = new Rect(inRect.x, inRect.yMax - 42f, inRect.width, 36f);
-            Widgets.Label(footer, "Selected operations: " + comp.Operations.Count);
+            Widgets.Label(new Rect(sequenceRect.x, sequenceRect.y, sequenceRect.width, 28f),
+                "Processing order (" + comp.Operations.Count + ")");
+            Rect sequenceList = new Rect(sequenceRect.x, sequenceRect.y + 30f,
+                sequenceRect.width, sequenceRect.height - 30f);
+            float sequenceRowHeight = 62f;
+            Rect sequenceView = new Rect(0f, 0f, sequenceList.width - 16f,
+                comp.Operations.Count * sequenceRowHeight);
+            Widgets.BeginScrollView(sequenceList, ref sequenceScroll, sequenceView);
+
+            for (int i = 0; i < comp.Operations.Count; i++)
+            {
+                OperationRecipeEntry entry = comp.Operations[i];
+                RecipeDef recipe = DefDatabase<RecipeDef>.GetNamedSilentFail(entry.recipeDefName);
+                string label = recipe == null ? "Missing recipe: " + entry.recipeDefName : recipe.LabelCap;
+                Rect row = new Rect(0f, i * sequenceRowHeight, sequenceView.width, sequenceRowHeight);
+                Widgets.Label(new Rect(row.x + 4f, row.y + 2f, row.width - 8f, 24f),
+                    (i + 1) + ". " + label);
+
+                float buttonY = row.y + 29f;
+                float buttonWidth = (row.width - 18f) / 3f;
+                if (Widgets.ButtonText(new Rect(row.x + 2f, buttonY, buttonWidth, 27f), "Up"))
+                    MoveOperation(i, i - 1);
+                if (Widgets.ButtonText(new Rect(row.x + 8f + buttonWidth, buttonY, buttonWidth, 27f), "Down"))
+                    MoveOperation(i, i + 1);
+                if (Widgets.ButtonText(new Rect(row.x + 14f + buttonWidth * 2f, buttonY, buttonWidth, 27f), "Remove"))
+                    RemoveOperation(i);
+            }
+            Widgets.EndScrollView();
+
+            Rect footer = new Rect(inRect.x, inRect.yMax - 48f, inRect.width, 42f);
+            Widgets.Label(footer,
+                "Each entry runs in order. Total planned duration: " +
+                (comp.Operations.Count) + " in-game hour(s).");
+        }
+
+        private void AddOperation(RecipeDef recipe)
+        {
+            List<OperationRecipeEntry> updated = CloneOperations();
+            updated.Add(new OperationRecipeEntry { recipeDefName = recipe.defName });
+            comp.SetOperations(updated);
+        }
+
+        private void RemoveOperation(int index)
+        {
+            List<OperationRecipeEntry> updated = CloneOperations();
+            if (index < 0 || index >= updated.Count) return;
+            updated.RemoveAt(index);
+            comp.SetOperations(updated);
+        }
+
+        private void MoveOperation(int from, int to)
+        {
+            List<OperationRecipeEntry> updated = CloneOperations();
+            if (from < 0 || from >= updated.Count || to < 0 || to >= updated.Count) return;
+            OperationRecipeEntry item = updated[from];
+            updated.RemoveAt(from);
+            updated.Insert(to, item);
+            comp.SetOperations(updated);
+        }
+
+        private List<OperationRecipeEntry> CloneOperations()
+        {
+            return comp.Operations.Select(entry => new OperationRecipeEntry
+            {
+                recipeDefName = entry.recipeDefName,
+                bodyPartDefName = entry.bodyPartDefName
+            }).ToList();
         }
     }
 }
