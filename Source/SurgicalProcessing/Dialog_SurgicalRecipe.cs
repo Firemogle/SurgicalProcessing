@@ -1,4 +1,7 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Linq;
 using RimWorld;
 using UnityEngine;
@@ -80,7 +83,10 @@ namespace Firemogle.SurgicalProcessing
                 RecipeDef recipe = DefDatabase<RecipeDef>.GetNamedSilentFail(entry.recipeDefName);
                 string label = recipe == null ? "Missing recipe: " + entry.recipeDefName : recipe.LabelCap;
                 Rect row = new Rect(0f, i * sequenceRowHeight, sequenceView.width, sequenceRowHeight);
-                string target = entry.bodyPartSide.NullOrEmpty() ? "Any side" : entry.bodyPartSide;
+                BodyPartDef targetDef = entry.bodyPartDefName.NullOrEmpty()
+                    ? null : DefDatabase<BodyPartDef>.GetNamedSilentFail(entry.bodyPartDefName);
+                string target = targetDef != null ? targetDef.LabelCap :
+                    (entry.bodyPartSide.NullOrEmpty() ? "Any target" : entry.bodyPartSide + " side");
                 Widgets.Label(new Rect(row.x + 4f, row.y + 2f, row.width - 8f, 24f),
                     (i + 1) + ". " + label + " — " + target);
 
@@ -107,18 +113,56 @@ namespace Firemogle.SurgicalProcessing
         {
             if (index < 0 || index >= comp.Operations.Count) return;
             List<FloatMenuOption> options = new List<FloatMenuOption>();
-            options.Add(new FloatMenuOption("Any side", () => SetSide(index, null)));
-            options.Add(new FloatMenuOption("Left side", () => SetSide(index, "Left")));
-            options.Add(new FloatMenuOption("Right side", () => SetSide(index, "Right")));
+            options.Add(new FloatMenuOption("Any target", () => SetTarget(index, null, null)));
+            options.Add(new FloatMenuOption("Left side (resolve at loading)", () => SetTarget(index, null, "Left")));
+            options.Add(new FloatMenuOption("Right side (resolve at loading)", () => SetTarget(index, null, "Right")));
+
+            RecipeDef recipe = DefDatabase<RecipeDef>.GetNamedSilentFail(comp.Operations[index].recipeDefName);
+            foreach (Def bodyPart in GetFixedBodyPartDefs(recipe))
+            {
+                string defName = bodyPart.defName;
+                options.Add(new FloatMenuOption(bodyPart.LabelCap, () => SetTarget(index, defName, null)));
+            }
             Find.WindowStack.Add(new FloatMenu(options));
         }
 
-        private void SetSide(int index, string side)
+        private void SetTarget(int index, string bodyPartDefName, string side)
         {
             List<OperationRecipeEntry> updated = CloneOperations();
             if (index < 0 || index >= updated.Count) return;
+            updated[index].bodyPartDefName = bodyPartDefName;
             updated[index].bodyPartSide = side;
             comp.SetOperations(updated);
+        }
+
+        // Read the fixed-target list reflectively so the editor remains tolerant
+        // of visibility changes between RimWorld minor releases.
+        private static IEnumerable<Def> GetFixedBodyPartDefs(RecipeDef recipe)
+        {
+            if (recipe == null) yield break;
+            Type type = recipe.GetType();
+            object value = null;
+            while (type != null && value == null)
+            {
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public |
+                    BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+                FieldInfo field = type.GetField("appliedOnFixedBodyParts", flags);
+                if (field != null) value = field.GetValue(recipe);
+                if (value == null)
+                {
+                    PropertyInfo property = type.GetProperty("appliedOnFixedBodyParts", flags);
+                    if (property != null && property.GetIndexParameters().Length == 0)
+                        value = property.GetValue(recipe, null);
+                }
+                type = type.BaseType;
+            }
+
+            if (value is IEnumerable enumerable)
+            {
+                foreach (object item in enumerable)
+                    if (item is Def def)
+                        yield return def;
+            }
         }
 
         private void AddOperation(RecipeDef recipe)
