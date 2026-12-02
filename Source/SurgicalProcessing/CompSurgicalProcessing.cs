@@ -40,6 +40,34 @@ namespace Firemogle.SurgicalProcessing
             };
         }
 
+        /// <summary>
+        /// Resolves the configured sequence against the pawn selected by the
+        /// vanilla biosculpter cycle workflow. queuedPawn is the pawn chosen
+        /// before the vanilla loading job begins.
+        /// </summary>
+        public bool TryResolveQueuedPawnOperations(
+            out List<SurgicalRecipeValidator.ResolvedOperation> resolved,
+            out string reason)
+        {
+            CompBiosculpterPod pod = parent.TryGetComp<CompBiosculpterPod>();
+            if (pod == null)
+            {
+                resolved = new List<SurgicalRecipeValidator.ResolvedOperation>();
+                reason = "The parent building has no vanilla biosculpter component.";
+                return false;
+            }
+
+            if (pod.queuedPawn == null)
+            {
+                resolved = new List<SurgicalRecipeValidator.ResolvedOperation>();
+                reason = "No pawn has been selected for this biosculpter yet.";
+                return false;
+            }
+
+            return SurgicalRecipeValidator.TryResolveSequence(
+                pod.queuedPawn, operations, out resolved, out reason);
+        }
+
         public override string CompInspectStringExtra()
         {
             if (operations == null || operations.Count == 0)
