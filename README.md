@@ -14,6 +14,7 @@ Early development. The current draft implements the biosculpter configuration co
 - Supports adding, removing, and reordering operations.
 - Exposes fixed body-part targets declared by a recipe, so entries such as left/right shoulders can be selected separately.
 - Persists the selected recipe and target intent in the save.
+- Adds an assigned-pawn preflight resolver that validates each recipe and resolves body-part targets through the recipe worker, rejecting missing or ambiguous matches.
 
 ## Planned execution features
 
