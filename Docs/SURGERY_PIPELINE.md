@@ -8,7 +8,8 @@ Target: RimWorld 1.7
 - Entries are pawn-independent. No Pawn or BodyPartRecord references are serialized.
 - The editor permits repeated recipes, reordering, removal, recipe-declared fixed body-part targets, and generic left/right side intent.
 - The editor uses RimWorld's standard CopyPasteUI controls with a session clipboard for transfer between biosculpters.
-- The editor is configuration only. It does not start surgery or consume ingredients.
+- A preflight resolver validates the configured recipes and resolves body-part targets against the actual assigned pawn through each recipe worker.
+- The editor and resolver are configuration/preflight only. They do not start surgery or consume ingredients.
 
 ## Execution model
 
