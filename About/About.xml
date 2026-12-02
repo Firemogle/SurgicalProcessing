@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Surgical Processing</name>
+  <author>Firemogle</author>
+  <packageId>Firemogle.SurgicalProcessing</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Adds configurable, reusable surgical processing recipes to biosculpter pods.</description>
+</ModMetaData>
