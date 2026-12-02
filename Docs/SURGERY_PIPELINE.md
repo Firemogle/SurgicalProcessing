@@ -17,6 +17,19 @@ A biosculpter is not a normal medical work giver. Native surgery recipes are nor
 
 The execution adapter must therefore be built against the exact 1.7 assemblies and must prove that it can preserve the native surgery context. Until that is verified, the mod must fail closed rather than simulate a successful operation.
 
+
+## Native surgery execution constraint
+
+The vanilla surgery pipeline is not a simple recipe transform. A medical bill is attached to the patient, and its completion calls the recipe worker with the patient, selected BodyPartRecord, operating pawn, ingredients, and Bill_Medical context. Vanilla surgery workers use that operating pawn to calculate surgery success from medical surgery stats, bed surgery factor, medicine potency, recipe-specific factors, and (where applicable) Inspired Surgery. Some modded workers may also inspect the operating pawn or medical bill.
+
+A biosculpter has no natural operating pawn. The colonist who hauls ingredients is not automatically a surgeon, and passing null to native surgery workers is not safe. The implementation must not silently pretend that a direct ApplyOnPawn call is equivalent to a normal surgery.
+
+Before the execution adapter is finalized, the design needs an explicit operating model:
+- **Colonist-operated:** a designated/selected doctor is the operating pawn; their medical surgery stat and normal medicine modifiers determine outcomes.
+- **Autonomous pod:** the pod supplies a defined machine surgery capability and failure model. Native workers that require a real operating pawn or Bill_Medical context must be adapted or excluded with a clear reason.
+
+This is a gameplay decision, not just an implementation detail. The current target resolver is deliberately separate from surgery execution so this choice can be made without rewriting recipe storage or target selection.
+
 ## Required preflight
 
 Before allowing the assigned pawn to enter:
