@@ -10,6 +10,7 @@ Target: RimWorld 1.7
 - The editor uses RimWorld's standard CopyPasteUI controls with a session clipboard for transfer between biosculpters.
 - A preflight resolver validates the configured recipes and resolves body-part targets against the actual assigned pawn through each recipe worker.
 - The editor and resolver are configuration/preflight only. They do not start surgery or consume ingredients.
+- The editor only exposes target controls for recipes that declare body-part targeting.
 
 ## Execution model
 
