@@ -40,6 +40,26 @@ namespace Firemogle.SurgicalProcessing
             };
         }
 
+        public override string CompInspectStringExtra()
+        {
+            if (operations == null || operations.Count == 0)
+                return "Surgical Processing: no operations configured";
+
+            List<string> labels = operations.Take(3).Select(entry =>
+            {
+                RecipeDef recipe = entry == null ? null :
+                    DefDatabase<RecipeDef>.GetNamedSilentFail(entry.recipeDefName);
+                return recipe == null ? "Missing recipe" : recipe.LabelCap.ToString();
+            }).ToList();
+
+            string summary = "Surgical Processing: " + operations.Count + " operation(s)";
+            if (labels.Count > 0)
+                summary += "\\n" + string.Join(" → ", labels);
+            if (operations.Count > labels.Count)
+                summary += " → …";
+            return summary;
+        }
+
         public void SetOperations(IEnumerable<OperationRecipeEntry> entries)
         {
             operations = entries?.Select(entry => new OperationRecipeEntry
