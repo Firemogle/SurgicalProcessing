@@ -23,7 +23,7 @@ Early development. The current draft implements the biosculpter configuration co
 - Run operations sequentially at one in-game hour per operation, preserving native surgery outcome and failure behavior.
 - Eject removed body parts and other returned products at completion.
 - Recover safely from interruption, save/load, power loss, or failed operations without duplicating or losing ingredients or outputs.
-- Support normal RimWorld copy/paste for recipe configurations.
+- Uses RimWorld's standard CopyPasteUI buttons to copy/paste recipe configurations between biosculpters during the current game session.
 - Provide optional BioDeathrest compatibility without a hard dependency or interference with its deathrest binding and nutrition system.
 
 ## Development principles
