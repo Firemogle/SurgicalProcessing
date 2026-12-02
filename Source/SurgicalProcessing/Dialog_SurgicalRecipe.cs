@@ -16,6 +16,7 @@ namespace Firemogle.SurgicalProcessing
     /// </summary>
     public class Dialog_SurgicalRecipe : Window
     {
+        private static List<OperationRecipeEntry> recipeClipboard;
         private readonly CompSurgicalProcessing comp;
         private Vector2 availableScroll;
         private Vector2 sequenceScroll;
@@ -33,8 +34,11 @@ namespace Firemogle.SurgicalProcessing
 
         public override void DoWindowContents(Rect inRect)
         {
-            Widgets.Label(new Rect(inRect.x, inRect.y, inRect.width, 34f),
+            Widgets.Label(new Rect(inRect.x, inRect.y, inRect.width - 48f, 34f),
                 "Surgical Processing — Recipe Configuration");
+            Rect copyPasteRect = new Rect(inRect.xMax - 42f, inRect.y, 42f, 32f);
+            CopyPasteUI.DoCopyPasteButtons(copyPasteRect, CopyToClipboard,
+                recipeClipboard == null ? null : PasteFromClipboard);
 
             float columnGap = 12f;
             float columnWidth = (inRect.width - columnGap) / 2f;
@@ -163,6 +167,17 @@ namespace Firemogle.SurgicalProcessing
                     if (item is Def def)
                         yield return def;
             }
+        }
+
+        private void CopyToClipboard()
+        {
+            recipeClipboard = CloneOperations();
+        }
+
+        private void PasteFromClipboard()
+        {
+            if (recipeClipboard == null) return;
+            comp.SetOperations(recipeClipboard);
         }
 
         private void AddOperation(RecipeDef recipe)
