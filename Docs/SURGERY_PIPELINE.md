@@ -20,6 +20,26 @@ A biosculpter is not a normal medical work giver. Native surgery recipes are nor
 The execution adapter must therefore be built against the exact 1.7 assemblies and must prove that it can preserve the native surgery context. Until that is verified, the mod must fail closed rather than simulate a successful operation.
 
 
+## Autonomous surgery profile
+
+The selected operator model is an autonomous pod using the ordinary multiplicative RimWorld surgery-success formula, with a fixed operator profile:
+
+- Medical skill 15: base Medical Surgery Success Chance 1.00
+- Manipulation 1.00 and sight 1.00 (uninjured baseline)
+- Bed base factor 1.20
+- Vitals monitor facility offset +0.05, additive to the bed base before environment modifiers
+- Room cleanliness 1.06
+- Light 1.00 (full light)
+- Outdoors 1.00 (indoors)
+- Bed quality 1.05 (Good)
+- Inspired Surgery 1.00 (not applicable to an autonomous machine)
+
+The resulting fixed bed/environment factor is (1.20 + 0.05) × 1.06 × 1.00 × 1.00 × 1.05 = 1.39125.
+
+At runtime, each operation must additionally use the Medical Potency of the medicine actually consumed for that operation and that RecipeDef's own surgery-success multiplier. If no medicine is used, use RimWorld's medicine-free potency value; do not substitute 1.0. Apply the normal 98% maximum to ordinary success chances. Recipes with a special can't-fail outcome or custom SurgeryOutcomeEffect must retain their native semantics.
+
+The profile intentionally does not grant the Medical Specialist role multiplier or Inspired Surgery, because the pod has no colonist operator. The autonomous profile constants and calculation are in `AutonomousSurgeryProfile.cs`.
+
 ## Native surgery execution constraint
 
 The vanilla surgery pipeline is not a simple recipe transform. A medical bill is attached to the patient, and its completion calls the recipe worker with the patient, selected BodyPartRecord, operating pawn, ingredients, and Bill_Medical context. Vanilla surgery workers use that operating pawn to calculate surgery success from medical surgery stats, bed surgery factor, medicine potency, recipe-specific factors, and (where applicable) Inspired Surgery. Some modded workers may also inspect the operating pawn or medical bill.
